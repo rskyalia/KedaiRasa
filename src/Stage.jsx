@@ -9,7 +9,7 @@ import rolls from './assets/rolls.glb?inline'
 import soda from './assets/soda.glb?inline'
 
 const files = { burger, wrap, pizza, rolls, soda }
-const tilt = { burger: 0.05, wrap: 0.1, pizza: 0.7, rolls: 0.05, soda: 0.05 }
+const tilt = { burger: 0.05, wrap: 0.1, pizza: 0.7, rolls: 0.3, soda: 0.05 }
 
 export default function Stage({ dish }) {
   const host = useRef()
