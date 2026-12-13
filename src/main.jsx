@@ -5,7 +5,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import Stage from './Stage.jsx'
 import { rows, menu, addons } from './data.js'
-import rolls from './assets/rolls.glb'
 import poster from './assets/poster.webp'
 import './style.css'
 
@@ -131,8 +130,7 @@ function App() {
         <div className="pin" style={{ background: bg, color: fg }}>
           <div className="giant swap" key={cat.id}>{cat.title}</div>
           <div className="stage">
-            <img className={cat.id === 'rolls' ? 'roll on' : 'roll'} src={rolls} alt="Salmon sushi rolls" />
-            <Stage dish={cat.id === 'rolls' ? '' : cat.id} />
+            <Stage dish={cat.id} />
           </div>
           <article className="card">
             <h2 className="swap">{tag}</h2>
