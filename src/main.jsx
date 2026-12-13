@@ -4,7 +4,8 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import Stage from './Stage.jsx'
-import { rows, menu, addons } from './data.js'
+import { rows, menu } from './data.js'
+import { Order, Reviews, Staff, useStored, catalog, money } from './System.jsx'
 import poster from './assets/poster.webp'
 import './style.css'
 
@@ -24,45 +25,20 @@ const reasons = rows('Diverse food selection|Beragam makanan dan minuman dalam s
 
 const mission = 'Menghadirkan beragam makanan dan minuman untuk berbagai preferensi.;Mengembangkan kustomisasi agar pengalaman lebih personal.;Menjaga konsistensi kualitas produk dan pelayanan.;Menciptakan pemesanan yang mudah, praktis, dan nyaman.;Terus berinovasi dalam menu, rasa, dan pengalaman pelanggan.'.split(';')
 
-const mains = menu.filter(c => c.id !== 'soda').flatMap(c => c.items)
-const drinks = menu.find(c => c.id === 'soda').items
 let lenis
 const go = to => lenis ? lenis.scrollTo(to, { duration: 1.4 }) : typeof to === 'number' ? scrollTo(0, to) : document.querySelector(to).scrollIntoView()
-
-function Builder() {
-  const [main, setMain] = useState(0)
-  const [extras, setExtras] = useState([])
-  const [drink, setDrink] = useState(-1)
-  const picked = [mains[main], ...addons.filter(a => extras.includes(a[0])), ...(drink < 0 ? [] : [drinks[drink]])]
-  const total = picked.reduce((sum, p) => sum + Number(p[1]), 0)
-  const toggle = n => setExtras(e => e.includes(n) ? e.filter(x => x !== n) : [...e, n])
-  return (
-    <section className="builder" id="racik">
-      <div>
-        <h2>Your food, your style, your rules</h2>
-        <label>Hidangan utama
-          <select value={main} onChange={e => setMain(Number(e.target.value))}>
-            {mains.map((m, i) => <option key={m[0]} value={i}>{m[0]}</option>)}
-          </select>
-        </label>
-        <h3>Add-ons</h3>
-        <div className="chips">{addons.map(([n]) => <button key={n} aria-pressed={extras.includes(n)} onClick={() => toggle(n)}>{n}</button>)}</div>
-        <h3>Minuman</h3>
-        <div className="chips">{drinks.map(([n], i) => <button key={n} aria-pressed={drink === i} onClick={() => setDrink(drink === i ? -1 : i)}>{n}</button>)}</div>
-      </div>
-      <output className="ticket">
-        <h3>Racikanmu</h3>
-        {picked.map(([n, p]) => <p key={n}><span>{n}</span><span>${p}</span></p>)}
-        <p className="total"><span>Total</span><span>${total.toFixed(2)}</span></p>
-      </output>
-    </section>
-  )
-}
 
 function App() {
   const root = useRef()
   const [index, setIndex] = useState(0)
   const cat = menu[index]
+  const [cart, setCart] = useStored('cart', {})
+  const [orders, setOrders] = useStored('orders', [])
+  const [reviews, setReviews] = useStored('reviews', [])
+  const add = (name, step = 1) => setCart(c => ({ ...c, [name]: Math.max(0, (c[name] || 0) + step) }))
+  const count = Object.values(cart).reduce((a, b) => a + b, 0)
+  const total = catalog.reduce((s, i) => s + i.price * (cart[i.name] || 0), 0)
+  useEffect(() => ScrollTrigger.refresh(), [orders.length, reviews.length])
   const [tag, desc, bg, fg] = about[cat.id]
 
   useEffect(() => {
@@ -118,7 +94,8 @@ function App() {
       <nav>
         <button onClick={() => go('#menu')}>Menu</button>
         <button onClick={() => go('#cerita')}>Cerita</button>
-        <button onClick={() => go('#racik')}>Racik</button>
+        <button onClick={() => go('#ulasan')}>Ulasan</button>
+        <button className="cta" onClick={() => go('#pesan')}>{count ? `${count} item · ${money(total)}` : 'Pesan'}</button>
       </nav>
       <header className="hero">
         <h1>{['Kedai', 'Rasa'].map(w => <span key={w}>{[...w].map((c, i) => <i key={i}>{c}</i>)}</span>)}</h1>
@@ -135,7 +112,7 @@ function App() {
           <article className="card">
             <h2 className="swap">{tag}</h2>
             <p className="swap desc">{desc}</p>
-            <ul>{cat.items.map(([n, p, info]) => <li className="swap" key={n}><b>{n}</b><b>${p}</b>{info && <small>{info}</small>}</li>)}</ul>
+            <ul>{cat.items.map(([n, p, info]) => <li className="swap" key={n}><b>{n}</b><b>${p} <button onClick={() => add(n)} aria-label={'Tambah ' + n}>+</button></b>{info && <small>{info}</small>}</li>)}</ul>
           </article>
           <div className="tabs">{menu.map((c, i) => <button key={c.id} aria-pressed={i === index} onClick={() => go(document.querySelector('.show').offsetTop + (document.querySelector('.show').offsetHeight - innerHeight) * (i + 0.5) / menu.length)}>{c.title}</button>)}</div>
         </div>
@@ -151,7 +128,8 @@ function App() {
           {principles.map(([t, d], i) => <article key={t} className="principle"><b>{i + 1}</b><h3>{t}</h3><p>{d}</p></article>)}
         </div>
       </section>
-      <Builder />
+      <Order {...{ cart, add, setCart, orders, setOrders, reviews }} />
+      <Reviews {...{ reviews, setReviews }} />
       <section className="band">
         <h2>Kenapa Kedai Rasa?</h2>
         <dl>{reasons.map(([t, d]) => <div className="rise" key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
@@ -163,6 +141,7 @@ function App() {
         <p>Komitmen kami: pelayanan ramah, menu yang terus berkembang, dan telinga yang terbuka untuk setiap masukan.</p>
         <details onToggle={() => ScrollTrigger.refresh()}><summary>Lihat poster menu lengkap</summary><img src={poster} alt="Poster menu Kedai Rasa" /></details>
       </section>
+      <Staff {...{ orders, setOrders, reviews, setReviews }} />
       <footer className="band orange">
         <h2 className="shout">Come hungry, leave happy!</h2>
         <small>Model 3D dari Sketchfab, dioptimasi untuk web: “Back Yard Burgers - Classic Burger” oleh Ehsan Abbasi (CC BY-SA 4.0), “Pizza” oleh erebus3d (CC BY 4.0), “Durum Wrap” oleh MurkyVulture8055 dan “Stylized Drinks Soda” oleh Agustín Hönnun (Sketchfab Standard).</small>
